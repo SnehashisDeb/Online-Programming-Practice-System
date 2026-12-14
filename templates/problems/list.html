@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% set show_sidebar = true %}
+{% block title %}Problems – OPPS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Practice Problems</h3>
+        <p class="text-body-secondary mb-0">Filter by title, difficulty, topic, or your solve status</p>
+    </div>
+    <span class="badge text-bg-secondary fs-6">{{ problems|length }} Problems Found</span>
+</div>
+
+<form method="GET" action="{{ url_for('problems.list_problems') }}" class="card card-modern p-3 mb-4">
+    <div class="row g-2 align-items-end">
+        <div class="col-12 col-lg-4">
+            <label for="q" class="form-label small fw-semibold">Search Title</label>
+            <input type="text" class="form-control" id="q" name="q" value="{{ filters.q }}" placeholder="Search problem title...">
+        </div>
+        <div class="col-sm-6 col-lg-2">
+            <label for="difficulty" class="form-label small fw-semibold">Difficulty</label>
+            <select class="form-select" id="difficulty" name="difficulty">
+                <option value="">All Levels</option>
+                {% for d in difficulties %}
+                <option value="{{ d }}" {% if filters.difficulty == d %}selected{% endif %}>{{ d }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-sm-6 col-lg-3">
+            <label for="topic" class="form-label small fw-semibold">Topic</label>
+            <select class="form-select" id="topic" name="topic">
+                <option value="">All Topics</option>
+                {% for t in topics %}
+                <option value="{{ t }}" {% if filters.topic == t %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% if current_user.is_authenticated %}
+        <div class="col-sm-6 col-lg-2">
+            <label for="status" class="form-label small fw-semibold">Status</label>
+            <select class="form-select" id="status" name="status">
+                <option value="">All</option>
+                <option value="solved" {% if filters.status == 'solved' %}selected{% endif %}>Solved</option>
+                <option value="unsolved" {% if filters.status == 'unsolved' %}selected{% endif %}>Unsolved</option>
+            </select>
+        </div>
+        {% endif %}
+        <div class="col-sm-6 col-lg-1 d-grid">
+            <button type="submit" class="btn btn-warning fw-semibold">Filter</button>
+        </div>
+    </div>
+    {% if filters.q or filters.difficulty or filters.topic or filters.status %}
+    <div class="mt-2">
+        <a href="{{ url_for('problems.list_problems') }}" class="small text-decoration-none text-warning">
+            <i class="bi bi-x-circle me-1"></i>Clear filters
+        </a>
+    </div>
+    {% endif %}
+</form>
+
+<div class="card card-modern overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 60px;">Status</th>
+                    <th>Problem</th>
+                    <th>Topic</th>
+                    <th>Difficulty</th>
+                    <th>Acceptance</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for prob in problems %}
+                {% set pstatus = user_status_map.get(prob.id) %}
+                <tr>
+                    <td class="text-center">
+                        {% if pstatus == 'Solved' %}
+                        <i class="bi bi-check-circle-fill text-success fs-5" title="Solved"></i>
+                        {% elif pstatus == 'Attempted' %}
+                        <i class="bi bi-dash-circle text-warning fs-5" title="Attempted"></i>
+                        {% else %}
+                        <i class="bi bi-circle text-body-secondary" title="Unsolved"></i>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <a href="{{ url_for('problems.detail', slug=prob.slug) }}" class="fw-semibold text-decoration-none">
+                            {{ prob.id }}. {{ prob.title }}
+                        </a>
+                    </td>
+                    <td><span class="badge text-bg-secondary">{{ prob.topic }}</span></td>
+                    <td><span class="badge badge-{{ prob.difficulty|lower }}">{{ prob.difficulty }}</span></td>
+                    <td>{{ prob.acceptance_rate }}%</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('problems.detail', slug=prob.slug) }}" class="btn btn-sm btn-outline-warning">
+                            Open Workspace
+                        </a>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-body-secondary">
+                        No problems match your selected filters.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% set show_sidebar = false %}
+{% block title %}{{ problem.title }} – OPPS Workspace{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+        <a href="{{ url_for('problems.list_problems') }}" class="btn btn-sm btn-outline-secondary">
+            <i class="bi bi-arrow-left"></i> Problems
+        </a>
+        <h4 class="fw-bold mb-0">{{ problem.id }}. {{ problem.title }}</h4>
+        <span class="badge badge-{{ problem.difficulty|lower }}">{{ problem.difficulty }}</span>
+        <span class="badge text-bg-secondary">{{ problem.topic }}</span>
+        {% if solve_status == 'Solved' %}
+        <span class="badge text-bg-success"><i class="bi bi-check-circle me-1"></i>Solved</span>
+        {% endif %}
+    </div>
+    <div class="small text-body-secondary">
+        Acceptance: <strong>{{ problem.acceptance_rate }}%</strong> • Time Limit: {{ problem.time_limit_sec }}s
+    </div>
+</div>
+
+{% if not current_user.is_authenticated %}
+<div class="alert alert-warning d-flex justify-content-between align-items-center flex-wrap gap-2 py-2">
+    <span><i class="bi bi-lock me-1"></i>Sign in to compile, run custom inputs, and submit solutions for grading.</span>
+    <a href="{{ url_for('auth.login', next=request.path) }}" class="btn btn-sm btn-dark">Login to Code</a>
+</div>
+{% endif %}
+
+<div class="workspace-container">
+    <!-- Left Pane: Problem Statement -->
+    <div class="card card-modern p-4 problem-pane">
+        <h6 class="text-uppercase text-warning fw-bold small mb-2">Problem Description</h6>
+        <div class="mb-4" style="white-space: pre-line;">{{ problem.description }}</div>
+
+        {% if problem.input_format %}
+        <h6 class="text-uppercase text-body-secondary fw-bold small mb-1">Input Format</h6>
+        <div class="mb-3 small" style="white-space: pre-line;">{{ problem.input_format }}</div>
+        {% endif %}
+
+        {% if problem.output_format %}
+        <h6 class="text-uppercase text-body-secondary fw-bold small mb-1">Output Format</h6>
+        <div class="mb-3 small" style="white-space: pre-line;">{{ problem.output_format }}</div>
+        {% endif %}
+
+        {% if problem.constraints %}
+        <h6 class="text-uppercase text-body-secondary fw-bold small mb-1">Constraints</h6>
+        <pre class="code-block-pre mb-4">{{ problem.constraints }}</pre>
+        {% endif %}
+
+        <h6 class="text-uppercase text-warning fw-bold small mb-2">Sample Test Cases</h6>
+        {% for tc in sample_cases %}
+        <div class="border rounded p-3 mb-3">
+            <div class="small fw-semibold mb-2">Example {{ loop.index }}</div>
+            <div class="row g-2">
+                <div class="col-md-6">
+                    <div class="small text-body-secondary mb-1">Input</div>
+                    <pre class="code-block-pre">{{ tc.input_data }}</pre>
+                </div>
+                <div class="col-md-6">
+                    <div class="small text-body-secondary mb-1">Expected Output</div>
+                    <pre class="code-block-pre">{{ tc.expected_output }}</pre>
+                </div>
+            </div>
+            {% if tc.explanation %}
+            <div class="small text-body-secondary mt-2">
+                <strong>Explanation:</strong> {{ tc.explanation }}
+            </div>
+            {% endif %}
+        </div>
+        {% endfor %}
+
+        {% if recent_problem_submissions %}
+        <h6 class="text-uppercase text-body-secondary fw-bold small mt-3 mb-2">Your Recent Attempts</h6>
+        <div class="list-group list-group-flush">
+            {% for sub in recent_problem_submissions %}
+            <a href="{{ url_for('submissions.detail', submission_id=sub.id) }}"
+               class="list-group-item list-group-item-action d-flex justify-content-between align-items-center px-0">
+                <span>
+                    <span class="badge verdict-{{ sub.verdict }} me-2">{{ sub.verdict }}</span>
+                    <span class="text-uppercase small fw-semibold">{{ sub.language }}</span>
+                </span>
+                <span class="small text-body-secondary">
+                    {{ sub.passed_cases }}/{{ sub.total_cases }} passed • {{ sub.created_at.strftime('%m-%d %H:%M') }}
+                </span>
+            </a>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Right Pane: Monaco Editor & Console -->
+    <div class="editor-pane">
+        <div class="card card-modern p-3">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+                <div class="d-flex align-items-center gap-2">
+                    <label for="languageSelect" class="small fw-semibold mb-0">Language:</label>
+                    <select id="languageSelect" class="form-select form-select-sm" style="width: auto;">
+                        {% for key, meta in languages.items() %}
+                        <option value="{{ key }}" {% if key == last_language %}selected{% endif %}>{{ meta.label }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <button id="resetCodeBtn" type="button" class="btn btn-sm btn-outline-secondary">
+                        <i class="bi bi-arrow-counterclockwise me-1"></i>Reset Code
+                    </button>
+                    <button id="runCodeBtn" type="button" class="btn btn-sm btn-outline-info fw-semibold">
+                        <i class="bi bi-play-fill me-1"></i>Run
+                    </button>
+                    <button id="submitCodeBtn" type="button" class="btn btn-sm btn-success fw-semibold">
+                        <i class="bi bi-cloud-upload me-1"></i>Submit
+                    </button>
+                </div>
+            </div>
+
+            <div id="monacoContainer" class="monaco-wrapper"></div>
+            <textarea id="fallbackEditor" class="form-control font-monospace d-none" rows="15"></textarea>
+        </div>
+
+        <div class="card card-modern p-3">
+            <div class="row g-3">
+                <div class="col-md-5">
+                    <label for="customInput" class="form-label small fw-semibold">Custom Input (stdin)</label>
+                    <textarea id="customInput" class="form-control font-monospace small" rows="5"
+                              placeholder="Enter custom input for Run...">{{ sample_cases[0].input_data if sample_cases else '' }}</textarea>
+                </div>
+                <div class="col-md-7">
+                    <label class="form-label small fw-semibold">Execution Console</label>
+                    <div id="verdictBanner" class="d-none"></div>
+                    <pre id="consoleOutput" class="console-output mb-0">Click "Run" to test with Custom Input or "Submit" to evaluate against all official test cases.</pre>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+window.OPPS_WORKSPACE = {
+    isAuthenticated: {{ 'true' if current_user.is_authenticated else 'false' }},
+    loginUrl: "{{ url_for('auth.login', next=request.path) }}",
+    runUrl: "{{ url_for('problems.run_code', slug=problem.slug) }}",
+    submitUrl: "{{ url_for('problems.submit_code', slug=problem.slug) }}",
+    csrfToken: "{{ csrf_token() }}",
+    initialLanguage: {{ last_language|tojson }},
+    initialCode: {{ last_code|tojson }},
+    starters: {{ starters|tojson }}
+};
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.45.0/min/vs/loader.min.js"></script>
+<script src="{{ url_for('static', filename='js/workspace.js') }}"></script>
+{% endblock %}

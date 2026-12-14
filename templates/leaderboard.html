@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% set show_sidebar = true %}
+{% block title %}Leaderboard – OPPS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1"><i class="bi bi-trophy-fill text-warning me-2"></i>Student Leaderboard</h3>
+        <p class="text-body-secondary mb-0">
+            Live rankings computed from database-verified solved problems (Easy: 10 pts, Medium: 25 pts, Hard: 50 pts)
+        </p>
+    </div>
+</div>
+
+<div class="card card-modern overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th style="width: 80px;">Rank</th>
+                    <th>Student</th>
+                    <th>Problems Solved</th>
+                    <th>Easy / Med / Hard</th>
+                    <th>Weighted Score</th>
+                    <th>Accuracy</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rankings %}
+                <tr class="{% if current_user.is_authenticated and current_user.id == row.user_id %}table-active{% endif %}">
+                    <td class="fw-bold">
+                        {% if row.rank == 1 %}
+                        <span class="badge text-bg-warning fs-6">#1</span>
+                        {% elif row.rank == 2 %}
+                        <span class="badge text-bg-secondary fs-6">#2</span>
+                        {% elif row.rank == 3 %}
+                        <span class="badge text-bg-info fs-6">#3</span>
+                        {% else %}
+                        #{{ row.rank }}
+                        {% endif %}
+                    </td>
+                    <td class="fw-semibold">
+                        {{ row.username }}
+                        {% if current_user.is_authenticated and current_user.id == row.user_id %}
+                        <span class="badge text-bg-primary ms-1">You</span>
+                        {% endif %}
+                    </td>
+                    <td class="fw-bold text-success">{{ row.total_solved }}</td>
+                    <td class="small">
+                        <span class="text-success fw-semibold">{{ row.easy }}E</span> /
+                        <span class="text-warning fw-semibold">{{ row.medium }}M</span> /
+                        <span class="text-danger fw-semibold">{{ row.hard }}H</span>
+                    </td>
+                    <td class="fw-bold text-warning">{{ row.score }}</td>
+                    <td>{{ row.accuracy }}% <span class="text-body-secondary small">({{ row.total_submissions }} subs)</span></td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center py-5 text-body-secondary">
+                        No registered students yet.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

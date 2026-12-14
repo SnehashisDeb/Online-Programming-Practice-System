@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% set show_sidebar = true %}
+{% block title %}Submission #{{ submission.id }} – OPPS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <a href="{{ url_for('submissions.history') }}" class="btn btn-sm btn-outline-secondary mb-2">
+            <i class="bi bi-arrow-left me-1"></i>Back to Submissions
+        </a>
+        <h3 class="fw-bold mb-1">Submission #{{ submission.id }}</h3>
+        <p class="text-body-secondary mb-0">
+            Problem:
+            <a href="{{ url_for('problems.detail', slug=submission.problem.slug) }}" class="text-warning fw-semibold">
+                {{ submission.problem.title }}
+            </a>
+            • Language: <span class="text-uppercase fw-semibold">{{ submission.language }}</span>
+        </p>
+    </div>
+    <div>
+        <span class="badge verdict-{{ submission.verdict }} fs-6 px-3 py-2">
+            {{ submission.verdict }} – {{ submission.verdict_label }}
+        </span>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-md-3">
+        <div class="card card-modern p-3">
+            <div class="small text-body-secondary">Test Cases Passed</div>
+            <div class="fs-4 fw-bold">{{ submission.passed_cases }} / {{ submission.total_cases }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-modern p-3">
+            <div class="small text-body-secondary">Execution Time</div>
+            <div class="fs-4 fw-bold">{{ submission.execution_time_ms ~ ' ms' if submission.execution_time_ms is not none else '—' }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-modern p-3">
+            <div class="small text-body-secondary">Memory Used</div>
+            <div class="fs-4 fw-bold">{{ submission.memory_kb ~ ' KB' if submission.memory_kb is not none else '—' }}</div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card card-modern p-3">
+            <div class="small text-body-secondary">Submitted At</div>
+            <div class="fs-6 fw-semibold mt-1">{{ submission.created_at.strftime('%Y-%m-%d %H:%M UTC') }}</div>
+        </div>
+    </div>
+</div>
+
+{% if submission.error_message %}
+<div class="card card-modern p-3 mb-4 border-danger">
+    <h6 class="fw-bold text-danger mb-2"><i class="bi bi-exclamation-triangle me-1"></i>Evaluation Details</h6>
+    <pre class="code-block-pre">{{ submission.error_message }}</pre>
+</div>
+{% endif %}
+
+<div class="card card-modern p-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Submitted Source Code</h5>
+        <a href="{{ url_for('problems.detail', slug=submission.problem.slug) }}" class="btn btn-sm btn-outline-warning">
+            Open Problem Workspace
+        </a>
+    </div>
+    <pre class="code-block-pre">{{ submission.source_code }}</pre>
+</div>
+{% endblock %}

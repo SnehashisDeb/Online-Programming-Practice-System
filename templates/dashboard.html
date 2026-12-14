@@ -1,0 +1,156 @@
+{% extends "base.html" %}
+{% set show_sidebar = true %}
+{% block title %}Student Dashboard – OPPS{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Welcome back, {{ current_user.username }}</h3>
+        <p class="text-body-secondary mb-0">Your real-time coding practice analytics from the database</p>
+    </div>
+    <a href="{{ url_for('problems.list_problems') }}" class="btn btn-warning fw-semibold">
+        <i class="bi bi-code-slash me-1"></i>Browse Problems
+    </a>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-modern p-3 h-100">
+            <div class="small text-body-secondary">Problems Solved</div>
+            <div class="fs-2 fw-bold text-success mt-1">{{ solved_count }} <span class="fs-6 text-body-secondary">/ {{ total_problems }}</span></div>
+            <div class="progress mt-2" style="height: 6px;">
+                {% set pct = ((solved_count / total_problems) * 100) if total_problems > 0 else 0 %}
+                <div class="progress-bar bg-success" style="width: {{ pct|round(1) }}%"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-modern p-3 h-100">
+            <div class="small text-body-secondary">Total Submissions</div>
+            <div class="fs-2 fw-bold text-primary mt-1">{{ total_submissions }}</div>
+            <div class="small text-body-secondary mt-2">{{ accepted_submissions }} Accepted</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-modern p-3 h-100">
+            <div class="small text-body-secondary">Acceptance Rate</div>
+            <div class="fs-2 fw-bold text-info mt-1">{{ acceptance_rate }}%</div>
+            <div class="small text-body-secondary mt-2">Across all your attempts</div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card card-modern p-3 h-100">
+            <div class="small text-body-secondary">Weighted Score</div>
+            <div class="fs-2 fw-bold text-warning mt-1">{{ score }}</div>
+            <div class="small text-body-secondary mt-2">Easy 10 • Med 25 • Hard 50</div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-5">
+        <div class="card card-modern p-4 h-100">
+            <h5 class="fw-bold mb-3">Difficulty Breakdown</h5>
+            {% for level, color in [('Easy', 'success'), ('Medium', 'warning'), ('Hard', 'danger')] %}
+            {% set s_cnt = difficulty_solved[level] %}
+            {% set t_cnt = difficulty_totals[level] %}
+            {% set d_pct = ((s_cnt / t_cnt) * 100) if t_cnt > 0 else 0 %}
+            <div class="mb-3">
+                <div class="d-flex justify-content-between small mb-1">
+                    <span class="fw-semibold text-{{ color }}">{{ level }}</span>
+                    <span>{{ s_cnt }} / {{ t_cnt }} solved</span>
+                </div>
+                <div class="progress" style="height: 8px;">
+                    <div class="progress-bar bg-{{ color }}" style="width: {{ d_pct|round(1) }}%"></div>
+                </div>
+            </div>
+            {% endfor %}
+            <div class="mt-3" style="max-height: 220px;">
+                <canvas id="progressChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card card-modern p-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h5 class="fw-bold mb-0">Recent Submissions</h5>
+                <a href="{{ url_for('submissions.history') }}" class="btn btn-sm btn-outline-secondary">View All</a>
+            </div>
+            {% if recent_submissions %}
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0 small">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Problem</th>
+                            <th>Lang</th>
+                            <th>Verdict</th>
+                            <th>Runtime</th>
+                            <th>Submitted</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for sub in recent_submissions %}
+                        <tr>
+                            <td><a href="{{ url_for('submissions.detail', submission_id=sub.id) }}">#{{ sub.id }}</a></td>
+                            <td>
+                                <a href="{{ url_for('problems.detail', slug=sub.problem.slug) }}" class="text-decoration-none fw-semibold">
+                                    {{ sub.problem.title }}
+                                </a>
+                            </td>
+                            <td class="text-uppercase">{{ sub.language }}</td>
+                            <td><span class="badge verdict-{{ sub.verdict }}">{{ sub.verdict }}</span></td>
+                            <td>{{ sub.execution_time_ms ~ ' ms' if sub.execution_time_ms is not none else '—' }}</td>
+                            <td class="text-body-secondary">{{ sub.created_at.strftime('%Y-%m-%d %H:%M') }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            <div class="text-center py-5 text-body-secondary">
+                <i class="bi bi-code-square fs-1 d-block mb-2"></i>
+                No submissions yet. <a href="{{ url_for('problems.list_problems') }}" class="text-warning">Solve your first problem!</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const ctx = document.getElementById("progressChart");
+    if (!ctx || typeof Chart === "undefined") return;
+    new Chart(ctx, {
+        type: "bar",
+        data: {
+            labels: ["Easy", "Medium", "Hard"],
+            datasets: [
+                {
+                    label: "Solved",
+                    data: [{{ difficulty_solved['Easy'] }}, {{ difficulty_solved['Medium'] }}, {{ difficulty_solved['Hard'] }}],
+                    backgroundColor: ["#10b981", "#f59e0b", "#ef4444"],
+                    borderRadius: 6
+                },
+                {
+                    label: "Total Available",
+                    data: [{{ difficulty_totals['Easy'] }}, {{ difficulty_totals['Medium'] }}, {{ difficulty_totals['Hard'] }}],
+                    backgroundColor: ["rgba(16,185,129,0.22)", "rgba(245,158,11,0.22)", "rgba(239,68,68,0.22)"],
+                    borderRadius: 6
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { position: "bottom" } },
+            scales: { y: { beginAtZero: true, ticks: { stepSize: 1 } } }
+        }
+    });
+});
+</script>
+{% endblock %}

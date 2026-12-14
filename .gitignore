@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+venv/
+.venv/
+env/
+.pytest_cache/
+
+# Flask, Local Database & Dev Secrets
+instance/
+*.db
+*.sqlite
+*.sqlite3
+*.secret_key
+
+# Environment / Secrets
+.env
+.env.*
+!.env.example
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

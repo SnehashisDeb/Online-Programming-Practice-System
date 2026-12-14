@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% set show_sidebar = true %}
+{% block title %}Manage Problems – OPPS Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Manage Problems</h3>
+        <p class="text-body-secondary mb-0">Create, update, or remove coding problems and their sample/hidden test cases</p>
+    </div>
+    <a href="{{ url_for('admin.problem_create') }}" class="btn btn-warning fw-semibold">
+        <i class="bi bi-plus-lg me-1"></i>Add New Problem
+    </a>
+</div>
+
+<div class="card card-modern overflow-hidden">
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Title</th>
+                    <th>Topic</th>
+                    <th>Difficulty</th>
+                    <th>Sample / Hidden Cases</th>
+                    <th>Submissions</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for prob in problems %}
+                <tr>
+                    <td>{{ prob.id }}</td>
+                    <td class="fw-semibold">
+                        <a href="{{ url_for('problems.detail', slug=prob.slug) }}" class="text-decoration-none">{{ prob.title }}</a>
+                    </td>
+                    <td><span class="badge text-bg-secondary">{{ prob.topic }}</span></td>
+                    <td><span class="badge badge-{{ prob.difficulty|lower }}">{{ prob.difficulty }}</span></td>
+                    <td>
+                        <span class="badge text-bg-info">{{ prob.public_test_cases|length }} Sample</span>
+                        <span class="badge text-bg-dark">{{ prob.hidden_test_cases|length }} Hidden</span>
+                    </td>
+                    <td>{{ prob.total_submissions_count }} ({{ prob.acceptance_rate }}% AC)</td>
+                    <td class="text-end">
+                        <div class="d-inline-flex gap-2">
+                            <a href="{{ url_for('admin.problem_edit', problem_id=prob.id) }}" class="btn btn-sm btn-outline-primary">
+                                <i class="bi bi-pencil"></i> Edit
+                            </a>
+                            <form method="POST" action="{{ url_for('admin.problem_delete', problem_id=prob.id) }}"
+                                  onsubmit="return confirm('Delete problem {{ prob.title }} and all its test cases/submissions?');">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                    <i class="bi bi-trash"></i> Delete
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="7" class="text-center py-5 text-body-secondary">No problems found.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

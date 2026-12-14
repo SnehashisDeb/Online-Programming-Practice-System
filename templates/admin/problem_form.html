@@ -1,0 +1,189 @@
+{% extends "base.html" %}
+{% set show_sidebar = true %}
+{% block title %}{{ 'Edit Problem' if mode == 'edit' else 'Add Problem' }} – OPPS Admin{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+        <a href="{{ url_for('admin.problems') }}" class="btn btn-sm btn-outline-secondary mb-2">
+            <i class="bi bi-arrow-left me-1"></i>Back to Problems
+        </a>
+        <h3 class="fw-bold mb-0">{{ 'Edit Problem: ' + problem.title if mode == 'edit' else 'Add New Problem' }}</h3>
+    </div>
+</div>
+
+<form method="POST" class="card card-modern p-4">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-lg-5">
+            <label for="title" class="form-label fw-semibold">Title *</label>
+            <input type="text" class="form-control" id="title" name="title"
+                   value="{{ form_data.title or '' }}" required>
+        </div>
+        <div class="col-sm-4 col-lg-2">
+            <label for="difficulty" class="form-label fw-semibold">Difficulty *</label>
+            <select id="difficulty" name="difficulty" class="form-select" required>
+                {% for d in difficulties %}
+                <option value="{{ d }}" {% if form_data.difficulty == d %}selected{% endif %}>{{ d }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-sm-4 col-lg-3">
+            <label for="topic" class="form-label fw-semibold">Topic *</label>
+            <select id="topic" name="topic" class="form-select" required>
+                {% for t in topics %}
+                <option value="{{ t }}" {% if form_data.topic == t %}selected{% endif %}>{{ t }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-sm-4 col-lg-2">
+            <label for="time_limit_sec" class="form-label fw-semibold">Time Limit (s)</label>
+            <input type="number" step="0.5" min="1" max="10" class="form-control" id="time_limit_sec"
+                   name="time_limit_sec" value="{{ form_data.time_limit_sec or 2.0 }}">
+        </div>
+    </div>
+
+    <div class="mb-3">
+        <label for="description" class="form-label fw-semibold">Problem Description *</label>
+        <textarea class="form-control" id="description" name="description" rows="4" required>{{ form_data.description or '' }}</textarea>
+    </div>
+
+    <div class="row g-3 mb-3">
+        <div class="col-md-4">
+            <label for="input_format" class="form-label fw-semibold">Input Format</label>
+            <textarea class="form-control" id="input_format" name="input_format" rows="3">{{ form_data.input_format or '' }}</textarea>
+        </div>
+        <div class="col-md-4">
+            <label for="output_format" class="form-label fw-semibold">Output Format</label>
+            <textarea class="form-control" id="output_format" name="output_format" rows="3">{{ form_data.output_format or '' }}</textarea>
+        </div>
+        <div class="col-md-4">
+            <label for="constraints" class="form-label fw-semibold">Constraints</label>
+            <textarea class="form-control font-monospace small" id="constraints" name="constraints" rows="3">{{ form_data.constraints or '' }}</textarea>
+        </div>
+    </div>
+
+    <hr class="my-4">
+    <h5 class="fw-bold mb-3">Starter Code Templates</h5>
+    <div class="row g-3 mb-4">
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Python Starter</label>
+            <textarea class="form-control font-monospace small" name="starter_python" rows="4">{{ form_data.starter_python or "def solve():\n    pass\n\nif __name__ == '__main__':\n    solve()" }}</textarea>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">C++ Starter</label>
+            <textarea class="form-control font-monospace small" name="starter_cpp" rows="4">{{ form_data.starter_cpp or "#include <iostream>\nusing namespace std;\n\nint main() {\n    return 0;\n}" }}</textarea>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">C Starter</label>
+            <textarea class="form-control font-monospace small" name="starter_c" rows="4">{{ form_data.starter_c or "#include <stdio.h>\n\nint main(void) {\n    return 0;\n}" }}</textarea>
+        </div>
+        <div class="col-md-6">
+            <label class="form-label small fw-semibold">Java Starter</label>
+            <textarea class="form-control font-monospace small" name="starter_java" rows="4">{{ form_data.starter_java or "import java.util.*;\n\npublic class Main {\n    public static void main(String[] args) {\n    }\n}" }}</textarea>
+        </div>
+    </div>
+
+    <hr class="my-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <div>
+            <h5 class="fw-bold mb-0">Test Cases (Public Sample &amp; Backend Hidden)</h5>
+            <small class="text-body-secondary">Hidden test cases are evaluated on the backend and never shown to students.</small>
+        </div>
+        <button type="button" id="addTestCaseBtn" class="btn btn-sm btn-outline-warning">
+            <i class="bi bi-plus-circle me-1"></i>Add Test Case
+        </button>
+    </div>
+
+    <div id="testCasesContainer" class="d-flex flex-column gap-3 mb-4">
+        {% for tc in test_cases %}
+        <div class="border rounded p-3 test-case-row">
+            <div class="row g-2 align-items-start">
+                <div class="col-12 col-lg-4">
+                    <label class="form-label small fw-semibold">Input (stdin)</label>
+                    <textarea class="form-control font-monospace small" name="tc_input[]" rows="3" required>{{ tc.input_data }}</textarea>
+                </div>
+                <div class="col-12 col-lg-4">
+                    <label class="form-label small fw-semibold">Expected Output (stdout)</label>
+                    <textarea class="form-control font-monospace small" name="tc_output[]" rows="3" required>{{ tc.expected_output }}</textarea>
+                </div>
+                <div class="col-sm-6 col-lg-2">
+                    <label class="form-label small fw-semibold">Visibility</label>
+                    <select class="form-select form-select-sm" name="tc_hidden[]">
+                        <option value="0" {% if not tc.is_hidden %}selected{% endif %}>Sample (Public)</option>
+                        <option value="1" {% if tc.is_hidden %}selected{% endif %}>Hidden (Private)</option>
+                    </select>
+                </div>
+                <div class="col-sm-6 col-lg-2">
+                    <label class="form-label small fw-semibold">Explanation (opt.)</label>
+                    <input type="text" class="form-control form-control-sm mb-2" name="tc_explanation[]" value="{{ tc.explanation or '' }}">
+                    <button type="button" class="btn btn-sm btn-outline-danger w-100 remove-tc-btn">Remove</button>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-warning fw-semibold px-4">
+            <i class="bi bi-save me-1"></i>{{ 'Save Changes' if mode == 'edit' else 'Create Problem' }}
+        </button>
+        <a href="{{ url_for('admin.problems') }}" class="btn btn-outline-secondary">Cancel</a>
+    </div>
+</form>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const container = document.getElementById("testCasesContainer");
+    const addBtn = document.getElementById("addTestCaseBtn");
+
+    function bindRemoveButtons() {
+        container.querySelectorAll(".remove-tc-btn").forEach((btn) => {
+            btn.onclick = function () {
+                if (container.querySelectorAll(".test-case-row").length <= 1) {
+                    alert("At least one test case is required.");
+                    return;
+                }
+                btn.closest(".test-case-row").remove();
+            };
+        });
+    }
+
+    addBtn.addEventListener("click", function () {
+        const row = document.createElement("div");
+        row.className = "border rounded p-3 test-case-row";
+        row.innerHTML = `
+            <div class="row g-2 align-items-start">
+                <div class="col-12 col-lg-4">
+                    <label class="form-label small fw-semibold">Input (stdin)</label>
+                    <textarea class="form-control font-monospace small" name="tc_input[]" rows="3" required></textarea>
+                </div>
+                <div class="col-12 col-lg-4">
+                    <label class="form-label small fw-semibold">Expected Output (stdout)</label>
+                    <textarea class="form-control font-monospace small" name="tc_output[]" rows="3" required></textarea>
+                </div>
+                <div class="col-sm-6 col-lg-2">
+                    <label class="form-label small fw-semibold">Visibility</label>
+                    <select class="form-select form-select-sm" name="tc_hidden[]">
+                        <option value="0">Sample (Public)</option>
+                        <option value="1" selected>Hidden (Private)</option>
+                    </select>
+                </div>
+                <div class="col-sm-6 col-lg-2">
+                    <label class="form-label small fw-semibold">Explanation (opt.)</label>
+                    <input type="text" class="form-control form-control-sm mb-2" name="tc_explanation[]">
+                    <button type="button" class="btn btn-sm btn-outline-danger w-100 remove-tc-btn">Remove</button>
+                </div>
+            </div>
+        `;
+        container.appendChild(row);
+        bindRemoveButtons();
+    });
+
+    bindRemoveButtons();
+});
+</script>
+{% endblock %}
